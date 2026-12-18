@@ -15,7 +15,8 @@ This is prototype-level code! It may eat your homework, cats, etc.
 - **Set up and run a deployment** (Globus sign-in, nginx on AWS, vLLM on AMD GPUs):
   [docs/setup-guide.md](docs/setup-guide.md), or open `docs/setup-guide.html` in a browser.
 - **Change the code** (architecture, security invariants, workflow): read
-  [docs/developer-guide.md](docs/developer-guide.md) first. Agents start at [AGENTS.md](AGENTS.md).
+  [docs/developer-guide.md](docs/developer-guide.md) first (or its self-contained
+  `docs/developer-guide.html`). Agents start at [AGENTS.md](AGENTS.md).
 - **Everything under `docs/`**: [docs/README.md](docs/README.md).
 
 ## Build and run

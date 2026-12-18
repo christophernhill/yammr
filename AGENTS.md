@@ -48,5 +48,5 @@ Everything below must pass before a commit:
     rebar3 hank
     rebar3 xref
 
-After editing `docs/setup-guide.md`, rebuild `docs/setup-guide.html` with `docs/build.sh`
-(needs pandoc 3+).
+After editing a markdown guide under `docs/`, rebuild the HTML copies with `docs/build.sh`
+(needs pandoc 3+; it regenerates both `setup-guide.html` and `developer-guide.html`).

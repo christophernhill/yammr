@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>yammr developer guide</title>
+  <style>
+
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">:root {
+--bg: #ffffff; --fg: #1f2933; --muted: #52606d; --line: #d9e2ec;
+--panel: #f5f7fa; --code-bg: #f0f4f8; --link: #0b5cad; --accent: #c2410c;
+--note-bg: #fff8eb; --note-line: #f59e0b;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--bg: #14181d; --fg: #e4e7eb; --muted: #9aa5b1; --line: #323f4b;
+--panel: #1b2128; --code-bg: #1f2730; --link: #7cc0ff; --accent: #fb923c;
+--note-bg: #2a2314; --note-line: #b7791f;
+}
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body {
+margin: 0; background: var(--bg); color: var(--fg);
+font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+main, body > :not(nav):not(script) { max-width: 54rem; }
+body { padding: 2rem 2rem 4rem 21rem; }
+nav#TOC {
+position: fixed; top: 0; left: 0; bottom: 0; width: 19rem; overflow-y: auto;
+padding: 1.25rem 1rem 2rem; background: var(--panel); border-right: 1px solid var(--line);
+font-size: 0.875rem; line-height: 1.35;
+}
+nav#TOC::before { content: "yammr setup guide"; display: block; font-weight: 700; font-size: 1rem; margin-bottom: 0.75rem; }
+nav#TOC ul { list-style: none; margin: 0; padding: 0; }
+nav#TOC > ul > li > ul > li { margin: 0.45rem 0; }
+nav#TOC > ul > li > a { display: none; }
+nav#TOC ul ul ul { display: none; }
+nav#TOC a { color: var(--fg); text-decoration: none; display: block; padding: 0.15rem 0.4rem; border-radius: 4px; }
+nav#TOC a:hover { background: var(--line); }
+
+#contents, #contents + ol { display: none; }
+h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 1rem; }
+h2 { font-size: 1.45rem; margin: 2.75rem 0 0.75rem; padding-top: 0.5rem; }
+h3 { font-size: 1.12rem; margin: 2rem 0 0.5rem; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0 0; }
+a { color: var(--link); }
+p, ul, ol, table, pre, blockquote { margin: 0 0 1rem; }
+li { margin: 0.25rem 0; }
+img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+code { font: 0.875em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { position: relative; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; overflow-wrap: normal; white-space: pre; }
+button.copy {
+position: absolute; top: 0.4rem; right: 0.4rem; font: inherit; font-size: 0.75rem;
+padding: 0.15rem 0.55rem; border: 1px solid var(--line); border-radius: 5px;
+background: var(--bg); color: var(--muted); cursor: pointer; opacity: 0; transition: opacity 0.15s;
+}
+pre:hover button.copy, button.copy:focus { opacity: 1; }
+table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: 0.925rem; }
+th, td { border: 1px solid var(--line); padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; }
+th { background: var(--panel); }
+blockquote { background: var(--note-bg); border-left: 4px solid var(--note-line); border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; }
+blockquote > :last-child { margin-bottom: 0; }
+ul.task-list { list-style: none; padding-left: 0.25rem; }
+ul.task-list input { margin-right: 0.5rem; }
+@media (max-width: 60rem) {
+body { padding: 1rem; }
+nav#TOC { position: static; width: auto; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 1.5rem; }
+}
+@media print {
+body { padding: 0; font-size: 11pt; }
+nav#TOC, button.copy { display: none; }
+#contents, #contents + ol { display: block; }
+pre { white-space: pre-wrap; } pre code { white-space: pre-wrap; }
+h2 { break-after: avoid; } pre, table, img { break-inside: avoid; }
+a { color: inherit; text-decoration: none; }
+}
+nav#TOC a[href="#contents"] { display: none; }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#yammr-developer-guide" id="toc-yammr-developer-guide">yammr developer guide</a>
+<ul>
+<li><a href="#what-yammr-is-in-four-sentences" id="toc-what-yammr-is-in-four-sentences">What yammr is, in four
+sentences</a></li>
+<li><a href="#the-two-request-paths-step-by-step" id="toc-the-two-request-paths-step-by-step">The two request paths, step
+by step</a></li>
+<li><a href="#where-each-thing-lives" id="toc-where-each-thing-lives">Where each thing lives</a></li>
+<li><a href="#security-invariants" id="toc-security-invariants">Security
+invariants</a></li>
+<li><a href="#workflow-and-gates" id="toc-workflow-and-gates">Workflow
+and gates</a></li>
+<li><a href="#keep-the-documents-true" id="toc-keep-the-documents-true">Keep the documents true</a></li>
+<li><a href="#extending-yammr" id="toc-extending-yammr">Extending
+yammr</a></li>
+<li><a href="#notes-for-agents-working-in-this-repo" id="toc-notes-for-agents-working-in-this-repo">Notes for agents working
+in this repo</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="yammr-developer-guide">yammr developer guide</h1>
+<p>How yammr works on the inside, and the rules a change must follow.
+Read this before touching <code>src/</code>. For setting up and
+operating a deployment, see the <a href="setup-guide.md">setup
+guide</a>; for an overview of everything under <code>docs/</code>, see
+<a href="README.md">docs/README.md</a>.</p>
+<h2 id="what-yammr-is-in-four-sentences">What yammr is, in four
+sentences</h2>
+<p>People sign in through an OIDC identity provider (Globus, Okta, ...),
+land on a small dashboard, and generate an API token there. Programs
+then call yammr&#39;s OpenAI-compatible <code>/v1</code> endpoints with that
+token, and yammr relays each request to the model server behind it,
+swapping the user&#39;s token for the model server&#39;s own key. Authentication
+(&quot;who is this?&quot;) is the identity provider&#39;s job; authorization (&quot;may
+this account use the service?&quot;) is yammr&#39;s, and is decided by one
+allowlist of email addresses in the configuration file. An unset or
+empty allowlist denies everyone: sign-in is closed by default, and the
+boot log says so.</p>
+<h2 id="the-two-request-paths-step-by-step">The two request paths, step
+by step</h2>
+<p><strong>Browser sign-in.</strong> <code>/yammr/auth/login</code>
+sends the browser to the identity provider with a one-time state held in
+<code>yammr_auth_store</code>. The provider returns the browser to
+<code>/yammr/auth/callback</code>, which exchanges the code for an ID
+token, verifies it, and reads its claims. The <code>email</code> claim
+is checked against the allowlist. Allowed: a session is started and the
+browser goes to <code>/dashboard</code>. Not allowed: no session is
+created, the browser goes back to the sign-in page with a &quot;not
+authorized&quot; notice, and the log records the email.</p>
+<p><strong>API request.</strong> <code>yammr_oai_proxy</code> accepts
+four paths (<code>GET /v1/models</code>,
+<code>POST /v1/chat/completions</code>,
+<code>POST /v1/completions</code>, <code>POST /v1/embeddings</code>) and
+rejects any other with <code>403</code>. It then verifies the bearer
+token against <code>yammr_tokens</code>, which resolves it to the email
+it was issued for. That email is checked against the allowlist, and only
+then is the request relayed upstream. A valid token whose owner is no
+longer allowed gets a <code>403</code> with
+<code>&quot;Account not authorized&quot;</code>.</p>
+<h2 id="where-each-thing-lives">Where each thing lives</h2>
+<p>Each kind of knowledge has exactly one home. If you need one of these
+facts, change it only in its module.</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>The one home of</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>yammr_app</code></td>
+<td>Wiring: routes, listeners, the boot log</td>
+</tr>
+<tr>
+<td><code>yammr_sup</code>, <code>yammr_oauth_sup</code></td>
+<td>Supervision trees</td>
+</tr>
+<tr>
+<td><code>yammr_config</code></td>
+<td>The configuration file: read once at boot, validation</td>
+</tr>
+<tr>
+<td><code>yammr_allowlist</code></td>
+<td>The allowlist rule: who is authorized. The only reader of
+<code>[oidc] allowlist</code></td>
+</tr>
+<tr>
+<td><code>yammr_auth_handler</code></td>
+<td>The OIDC endpoints: login, callback, logout</td>
+</tr>
+<tr>
+<td><code>yammr_auth_store</code></td>
+<td>Short-lived state: sign-in handshakes and sessions (in-memory, with
+TTLs)</td>
+</tr>
+<tr>
+<td><code>yammr_session</code></td>
+<td>Browser sessions: cookie shape, what a &quot;user&quot; is</td>
+</tr>
+<tr>
+<td><code>yammr_tokens</code></td>
+<td>API tokens: generation, verification, revocation; DETS on disk, ETS
+cache</td>
+</tr>
+<tr>
+<td><code>yammr_oai_proxy</code></td>
+<td>The <code>/v1</code> relay: allowed paths, upstream connection,
+streaming</td>
+</tr>
+<tr>
+<td><code>yammr_ui</code></td>
+<td>The web pages and fragments (erlydtl templates under
+<code>priv/ui/templates/</code>)</td>
+</tr>
+<tr>
+<td><code>yammr_oidcc</code></td>
+<td>Accessors for the <code>oidcc</code> library&#39;s record-based API</td>
+</tr>
+<tr>
+<td><code>yammr_util</code></td>
+<td>Shared helpers: random tokens, JSON error replies,
+<code>public_url</code></td>
+</tr>
+</tbody>
+</table>
+<p>Templates live in <code>priv/ui/templates/</code> and compile to
+modules at build time; static assets in
+<code>priv/ui/static/</code>.</p>
+<h2 id="security-invariants">Security invariants</h2>
+<p>Every change must keep these promises. If one of them no longer fits,
+change it here in the same commit and say why.</p>
+<ol type="1">
+<li>The allowlist is checked <strong>before</strong> a session is
+created, never after.</li>
+<li>Every <code>/v1</code> request re-verifies the token owner against
+the allowlist, so removing an account takes effect for tokens already
+issued (on the next request after restart).</li>
+<li><code>yammr_allowlist</code> is the only module that reads
+<code>[oidc] allowlist</code>. Nothing else touches the key, and no
+module keeps its own copy of the list.</li>
+<li>An unset or empty allowlist means deny-all. There is no
+configuration in which yammr silently accepts every account.</li>
+<li>The allowlist matches email addresses exactly, compared
+case-insensitively. An account with no <code>email</code> claim matches
+nothing and is denied.</li>
+<li>Denials are logged with the account&#39;s email, never with a token or
+secret.</li>
+<li>The <code>/v1</code> path restriction (the four relayed paths) is
+independent of the account allowlist; both must pass.</li>
+</ol>
+<p>The identity provider is not part of authorization. What it does (for
+example Globus&#39;s &quot;Required Identity&quot;) is a second, upstream control; the
+setup guide recommends using both.</p>
+<h2 id="workflow-and-gates">Workflow and gates</h2>
+<pre><code>rebar3 compile
+rebar3 eunit
+rebar3 fmt --check
+rebar3 hank
+rebar3 xref</code></pre>
+<p>All five pass before a commit. <code>rebar3 shell</code> starts a dev
+node with <code>config/sys.config</code>; point
+<code>YAMMR_CONFIG_PATH</code> at a local TOML file to try sign-in paths
+by hand.</p>
+<p>Tests live in <code>test/</code>. Unit tests there must not need a
+network, an identity provider, or a running yammr: inject configuration
+the way <code>test/yammr_allowlist_tests.erl</code> does.</p>
+<h2 id="keep-the-documents-true">Keep the documents true</h2>
+<p>A change to behavior updates, in the same change:</p>
+<ul>
+<li>this file, when a module&#39;s role, an invariant, or a gate
+changes;</li>
+<li><code>docs/setup-guide.md</code>, when anything an operator sees
+changes — settings, log lines, error codes, sign-in screens;</li>
+<li>the HTML copies: after editing either guide&#39;s markdown, run
+<code>docs/build.sh</code> to rebuild both
+<code>docs/setup-guide.html</code> and
+<code>docs/developer-guide.html</code>;</li>
+<li><code>docs/diagrams/</code>, when a flow it draws changes;</li>
+<li><code>config.toml.example</code> and
+<code>docs/examples/config.globus.toml.example</code>, when a setting is
+added, renamed, or changes meaning;</li>
+<li>module header comments, when a module gains or loses a
+responsibility;</li>
+<li><code>AGENTS.md</code>, when any of the above move.</li>
+</ul>
+<h2 id="extending-yammr">Extending yammr</h2>
+<ul>
+<li><strong>A new setting</strong>: add the key to
+<code>config.toml.example</code> with a comment, read it in exactly one
+module, validate it in <code>yammr_config:validate/1</code> if a wrong
+value would otherwise fail confusingly, and list it in the setup guide&#39;s
+&quot;Every setting explained&quot; table.</li>
+<li><strong>A new <code>/v1</code> path</strong>: extend
+<code>yammr_oai_proxy:allowed/2</code> and the matching tables in the
+setup guide. Token verification and the allowlist check apply to every
+path automatically.</li>
+<li><strong>A new web page or fragment</strong>: add the route in
+<code>yammr_ui:routes/0</code>, a template under
+<code>priv/ui/templates/</code>, and a <code>handle/4</code> clause.
+Pages behind sign-in get the session and allowlist checks for free in
+<code>yammr_ui:init/2</code>.</li>
+<li><strong>A new authorization rule</strong> (groups, domains, an admin
+UI): it lives in <code>yammr_allowlist</code>, and the invariants above
+are the spec it must satisfy or amend.</li>
+</ul>
+<h2 id="notes-for-agents-working-in-this-repo">Notes for agents working
+in this repo</h2>
+<ul>
+<li><code>README.md</code> says prototype-level, and means it: there is
+little defensive code around configuration errors. Prefer failing loudly
+at boot over silently degrading.</li>
+<li>Configuration is read once at boot into the
+<code>yammr_config</code> server; there is no reload. Design runtime
+behavior accordingly (the allowlist works this way deliberately: removal
+takes effect at the next restart).</li>
+<li>Sessions are in-memory; a restart signs everyone out of the website
+but not the API.</li>
+<li><code>priv/yammr-sample.toml</code> is stale on purpose and kept as
+history; do not copy from it. <code>config.toml.example</code> tracks
+the code.</li>
+</ul>
+<script>
+// Copy buttons on command blocks, and tick boxes that can be ticked.
+document.querySelectorAll('pre').forEach(function (pre) {
+  var b = document.createElement('button');
+  b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
+  b.addEventListener('click', function () {
+    var text = pre.querySelector('code').innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    });
+  });
+  pre.appendChild(b);
+});
+document.querySelectorAll('ul.task-list input[type=checkbox]').forEach(function (c) { c.disabled = false; });
+</script>
+</body>
+</html>

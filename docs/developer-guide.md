@@ -93,8 +93,10 @@ running yammr: inject configuration the way `test/yammr_allowlist_tests.erl` doe
 A change to behavior updates, in the same change:
 
 - this file, when a module's role, an invariant, or a gate changes;
-- `docs/setup-guide.md` (and regenerate `docs/setup-guide.html` with `docs/build.sh`), when
-  anything an operator sees changes — settings, log lines, error codes, sign-in screens;
+- `docs/setup-guide.md`, when anything an operator sees changes — settings, log lines, error
+  codes, sign-in screens;
+- the HTML copies: after editing either guide's markdown, run `docs/build.sh` to rebuild both
+  `docs/setup-guide.html` and `docs/developer-guide.html`;
 - `docs/diagrams/`, when a flow it draws changes;
 - `config.toml.example` and `docs/examples/config.globus.toml.example`, when a setting is added,
   renamed, or changes meaning;
