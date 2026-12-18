@@ -26,6 +26,11 @@
           <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
           Your session expired. Please sign in again.
         </div>
+      {% elif denied %}
+        <div class="notice" role="status">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          Your account signed in successfully, but it isn't authorized to use this service. Contact the administrator.
+        </div>
       {% elif error %}
         <div class="notice" role="status">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>

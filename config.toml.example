@@ -33,6 +33,11 @@ client_secret = "<<CLIENT SECRET FROM OIDC>>"
 # Optional. Scopes requested at sign-in. Unset requests
 # ["openid", "profile", "email", "offline_access"].
 # scopes = ["openid", "profile", "email"]
+# The email addresses authorized to use the service, exactly as the IdP
+# reports them; letter case does not matter. Unset or empty, NO ONE can
+# sign in or use a token: access is closed by default, and the start-up
+# log warns about it. Put your own address here before anyone signs in.
+# allowlist = ["you@example.org", "colleague@example.org"]
 
 # Globus Auth example (see docs/setup-guide.md):
 # issuer = "https://auth.globus.org"

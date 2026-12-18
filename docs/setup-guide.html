@@ -289,6 +289,23 @@ callback URL.</td>
 such as <code>email</code>.</td>
 </tr>
 <tr>
+<td><strong>Authentication</strong></td>
+<td>Proving who you are. The identity provider&#39;s job.</td>
+</tr>
+<tr>
+<td><strong>Authorization</strong></td>
+<td>Deciding whether an authenticated account may use the service. In
+yammr this is the allowlist&#39;s job; it happens after authentication,
+never instead of it.</td>
+</tr>
+<tr>
+<td><strong>Allowlist</strong></td>
+<td>The list of email addresses in yammr&#39;s configuration file whose
+accounts are authorized. An account not on the list can sign in with its
+institution but is refused at yammr&#39;s door. Unset or empty, the list
+refuses everyone.</td>
+</tr>
+<tr>
 <td><strong>API token</strong></td>
 <td>A long random string (starts with <code>yk_</code>) that a program
 sends with each request to prove which user it acts for. yammr issues
@@ -406,9 +423,10 @@ do</h3>
 <li><strong>A small website.</strong> People sign in, press a button to
 generate an API token, and see example commands for using it.</li>
 <li><strong>A relay.</strong> Programs send requests to
-<code>/v1/...</code> with their API token. yammr checks the token,
-replaces it with the model server&#39;s own key, and passes the request to
-the model server.</li>
+<code>/v1/...</code> with their API token. yammr checks the token and
+that the account behind it is on the allowlist, replaces the token with
+the model server&#39;s own key, and passes the request to the model
+server.</li>
 </ol>
 <p>It is early-stage software (its own README calls it &quot;prototype-level
 code&quot;). In the version this guide uses it has one model server behind
@@ -416,7 +434,7 @@ it, no usage limits, no usage accounting, and no administrator screen.
 The usage numbers on the dashboard are placeholders. <a href="#16-security-checklist-and-known-limitations">Section 16</a> lists
 what that means for you.</p>
 <h3 id="how-sign-in-works">How sign-in works</h3>
-<p><img role="img" aria-label="Sign-in sequence between the browser, yammr, and Globus Auth" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNjAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idCBkIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSwgJ1NlZ29lIFVJJywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlIGlkPSJ0Ij5PSURDIHNpZ24taW4gc2VxdWVuY2U8L3RpdGxlPgogIDxkZXNjIGlkPSJkIj5TZXF1ZW5jZSBvZiBtZXNzYWdlcyBiZXR3ZWVuIHRoZSBicm93c2VyLCB5YW1tciwgYW5kIEdsb2J1cyBBdXRoIGR1cmluZyBzaWduLWluLCBpbiBlaWdodCBzdGVwcy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJhIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0byI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMzM0MTU1Ii8+PC9tYXJrZXI+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iNjAwIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz4KCiAgPCEtLSBhY3RvcnMgLS0+CiAgPHJlY3QgeD0iNzAiIHk9IjI0IiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjQ0IiByeD0iOCIgZmlsbD0iI2Y4ZmFmYyIgc3Ryb2tlPSIjOTRhM2I4Ii8+CiAgPHRleHQgeD0iMTYwIiB5PSI1MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBmMTcyYSI+WW91ciBicm93c2VyPC90ZXh0PgogIDxyZWN0IHg9IjM5MCIgeT0iMjQiIHdpZHRoPSIxODAiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjZmZmN2VkIiBzdHJva2U9IiNlYTU4MGMiLz4KICA8dGV4dCB4PSI0ODAiIHk9IjUxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjOWEzNDEyIj55YW1tciAoQVdTIGhvc3QpPC90ZXh0PgogIDxyZWN0IHg9IjcxMCIgeT0iMjQiIHdpZHRoPSIxODAiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjZWZmNmZmIiBzdHJva2U9IiMzYjgyZjYiLz4KICA8dGV4dCB4PSI4MDAiIHk9IjUxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMWUzYThhIj5HbG9idXMgQXV0aDwvdGV4dD4KCiAgPGxpbmUgeDE9IjE2MCIgeTE9IjY4IiB4Mj0iMTYwIiB5Mj0iNTgwIiBzdHJva2U9IiM5NGEzYjgiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNCIvPgogIDxsaW5lIHgxPSI0ODAiIHkxPSI2OCIgeDI9IjQ4MCIgeTI9IjU4MCIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KICA8bGluZSB4MT0iODAwIiB5MT0iNjgiIHgyPSI4MDAiIHkyPSI1ODAiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLWRhc2hhcnJheT0iNCA0Ii8+CgogIDxnIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiMwZjE3MmEiPgogICAgPCEtLSAxIC0tPgogICAgPGxpbmUgeDE9IjE2MCIgeTE9IjExMiIgeDI9IjQ3OCIgeTI9IjExMiIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDx0ZXh0IHg9IjMyMCIgeT0iMTAzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4xLiBDbGljayAic2lnbiBpbiI6IEdFVCAveWFtbXIvYXV0aC9sb2dpbjwvdGV4dD4KCiAgICA8IS0tIDIgLS0+CiAgICA8bGluZSB4MT0iNDgwIiB5MT0iMTcyIiB4Mj0iMTYyIiB5Mj0iMTcyIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIvPgogICAgPHRleHQgeD0iMzIwIiB5PSIxNDkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjIuIFJlZGlyZWN0IHRvIEdsb2J1cywgY2FycnlpbmcgY2xpZW50IElELCByZWRpcmVjdCBVUkksPC90ZXh0PgogICAgPHRleHQgeD0iMzIwIiB5PSIxNjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnNjb3BlcywgYW5kIGEgb25lLXRpbWUgInN0YXRlIi4gU2V0cyBhIHNob3J0LWxpdmVkIGNvb2tpZS48L3RleHQ+CgogICAgPCEtLSAzIC0tPgogICAgPGxpbmUgeDE9IjE2MCIgeTE9IjIyMiIgeDI9Ijc5OCIgeTI9IjIyMiIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMjEzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4zLiBCcm93c2VyIG9wZW5zIGF1dGguZ2xvYnVzLm9yZy92Mi9vYXV0aDIvYXV0aG9yaXplPC90ZXh0PgoKICAgIDwhLS0gNCAtLT4KICAgIDxyZWN0IHg9IjYyMCIgeT0iMjQ0IiB3aWR0aD0iMjkwIiBoZWlnaHQ9IjUwIiByeD0iNiIgZmlsbD0iI2VmZjZmZiIgc3Ryb2tlPSIjM2I4MmY2Ii8+CiAgICA8dGV4dCB4PSI3NjUiIHk9IjI2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFlM2E4YSI+NC4gWW91IGxvZyBpbiB3aXRoIHlvdXIgaW5zdGl0dXRpb24gYW5kPC90ZXh0PgogICAgPHRleHQgeD0iNzY1IiB5PSIyODMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxZTNhOGEiPmFncmVlIHRvIHNoYXJlIG5hbWUgYW5kIGVtYWlsPC90ZXh0PgoKICAgIDwhLS0gNSAtLT4KICAgIDxsaW5lIHgxPSI4MDAiIHkxPSIzNDAiIHgyPSIxNjIiIHkyPSIzNDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8dGV4dCB4PSI0ODAiIHk9IjMzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+NS4gUmVkaXJlY3QgYmFjayB0byB0aGUgcmVnaXN0ZXJlZCByZWRpcmVjdCBVUkkgd2l0aCBhIG9uZS10aW1lICJjb2RlIjwvdGV4dD4KCiAgICA8IS0tIDYgLS0+CiAgICA8bGluZSB4MT0iMTYwIiB5MT0iMzkwIiB4Mj0iNDc4IiB5Mj0iMzkwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIvPgogICAgPHRleHQgeD0iMzIwIiB5PSIzODEiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjYuIEdFVCAveWFtbXIvYXV0aC9jYWxsYmFjaz9jb2RlPS4uLiZhbXA7c3RhdGU9Li4uPC90ZXh0PgoKICAgIDwhLS0gNyAtLT4KICAgIDxsaW5lIHgxPSI0ODAiIHkxPSI0NDAiIHgyPSI3OTgiIHkyPSI0NDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8dGV4dCB4PSI2NDAiIHk9IjQzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Ny4gQ29kZSArIGNsaWVudCBzZWNyZXQgKHNlcnZlciB0byBzZXJ2ZXIpPC90ZXh0PgogICAgPGxpbmUgeDE9IjgwMCIgeTE9IjQ4NCIgeDI9IjQ4MiIgeTI9IjQ4NCIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDx0ZXh0IHg9IjY0MCIgeT0iNDc1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5JRCB0b2tlbjogc2lnbmVkIHByb29mIG9mIG5hbWUgYW5kIGVtYWlsPC90ZXh0PgoKICAgIDwhLS0gOCAtLT4KICAgIDxsaW5lIHgxPSI0ODAiIHkxPSI1NDAiIHgyPSIxNjIiIHkyPSI1NDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8dGV4dCB4PSIzMjAiIHk9IjUxNSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+OC4geWFtbXIgY2hlY2tzIHRoZSBzaWduYXR1cmUsIHN0YXJ0cyBhIHNlc3Npb248L3RleHQ+CiAgICA8dGV4dCB4PSIzMjAiIHk9IjUzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+KGNvb2tpZSksIGFuZCBzZW5kcyB5b3UgdG8gL2Rhc2hib2FyZDwvdGV4dD4KICA8L2c+CgogIDx0ZXh0IHg9IjQ4MCIgeT0iNTc0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNDc1NTY5Ij5Zb3VyIHBhc3N3b3JkIG9ubHkgZXZlciBnb2VzIHRvIEdsb2J1cyBhbmQgeW91ciBpbnN0aXR1dGlvbi4gVGhlIGNsaWVudCBzZWNyZXQgb25seSBldmVyIGdvZXMgZnJvbSB5YW1tciB0byBHbG9idXMuPC90ZXh0Pgo8L3N2Zz4K" alt="Sign-in sequence between the browser, yammr, and Globus Auth" /></p>
+<p><img role="img" aria-label="Sign-in sequence between the browser, yammr, and Globus Auth" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNjAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idCBkIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSwgJ1NlZ29lIFVJJywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlIGlkPSJ0Ij5PSURDIHNpZ24taW4gc2VxdWVuY2U8L3RpdGxlPgogIDxkZXNjIGlkPSJkIj5TZXF1ZW5jZSBvZiBtZXNzYWdlcyBiZXR3ZWVuIHRoZSBicm93c2VyLCB5YW1tciwgYW5kIEdsb2J1cyBBdXRoIGR1cmluZyBzaWduLWluLCBpbiBlaWdodCBzdGVwcywgZW5kaW5nIHdpdGggYSBzaWduYXR1cmUgYW5kIGFsbG93bGlzdCBjaGVjay48L2Rlc2M+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJhIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0byI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMzM0MTU1Ii8+PC9tYXJrZXI+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iNjAwIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz4KCiAgPCEtLSBhY3RvcnMgLS0+CiAgPHJlY3QgeD0iNzAiIHk9IjI0IiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjQ0IiByeD0iOCIgZmlsbD0iI2Y4ZmFmYyIgc3Ryb2tlPSIjOTRhM2I4Ii8+CiAgPHRleHQgeD0iMTYwIiB5PSI1MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBmMTcyYSI+WW91ciBicm93c2VyPC90ZXh0PgogIDxyZWN0IHg9IjM5MCIgeT0iMjQiIHdpZHRoPSIxODAiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjZmZmN2VkIiBzdHJva2U9IiNlYTU4MGMiLz4KICA8dGV4dCB4PSI0ODAiIHk9IjUxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjOWEzNDEyIj55YW1tciAoQVdTIGhvc3QpPC90ZXh0PgogIDxyZWN0IHg9IjcxMCIgeT0iMjQiIHdpZHRoPSIxODAiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjZWZmNmZmIiBzdHJva2U9IiMzYjgyZjYiLz4KICA8dGV4dCB4PSI4MDAiIHk9IjUxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMWUzYThhIj5HbG9idXMgQXV0aDwvdGV4dD4KCiAgPGxpbmUgeDE9IjE2MCIgeTE9IjY4IiB4Mj0iMTYwIiB5Mj0iNTgwIiBzdHJva2U9IiM5NGEzYjgiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNCIvPgogIDxsaW5lIHgxPSI0ODAiIHkxPSI2OCIgeDI9IjQ4MCIgeTI9IjU4MCIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KICA8bGluZSB4MT0iODAwIiB5MT0iNjgiIHgyPSI4MDAiIHkyPSI1ODAiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLWRhc2hhcnJheT0iNCA0Ii8+CgogIDxnIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiMwZjE3MmEiPgogICAgPCEtLSAxIC0tPgogICAgPGxpbmUgeDE9IjE2MCIgeTE9IjExMiIgeDI9IjQ3OCIgeTI9IjExMiIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDx0ZXh0IHg9IjMyMCIgeT0iMTAzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4xLiBDbGljayAic2lnbiBpbiI6IEdFVCAveWFtbXIvYXV0aC9sb2dpbjwvdGV4dD4KCiAgICA8IS0tIDIgLS0+CiAgICA8bGluZSB4MT0iNDgwIiB5MT0iMTcyIiB4Mj0iMTYyIiB5Mj0iMTcyIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIvPgogICAgPHRleHQgeD0iMzIwIiB5PSIxNDkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjIuIFJlZGlyZWN0IHRvIEdsb2J1cywgY2FycnlpbmcgY2xpZW50IElELCByZWRpcmVjdCBVUkksPC90ZXh0PgogICAgPHRleHQgeD0iMzIwIiB5PSIxNjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnNjb3BlcywgYW5kIGEgb25lLXRpbWUgInN0YXRlIi4gU2V0cyBhIHNob3J0LWxpdmVkIGNvb2tpZS48L3RleHQ+CgogICAgPCEtLSAzIC0tPgogICAgPGxpbmUgeDE9IjE2MCIgeTE9IjIyMiIgeDI9Ijc5OCIgeTI9IjIyMiIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMjEzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4zLiBCcm93c2VyIG9wZW5zIGF1dGguZ2xvYnVzLm9yZy92Mi9vYXV0aDIvYXV0aG9yaXplPC90ZXh0PgoKICAgIDwhLS0gNCAtLT4KICAgIDxyZWN0IHg9IjYyMCIgeT0iMjQ0IiB3aWR0aD0iMjkwIiBoZWlnaHQ9IjUwIiByeD0iNiIgZmlsbD0iI2VmZjZmZiIgc3Ryb2tlPSIjM2I4MmY2Ii8+CiAgICA8dGV4dCB4PSI3NjUiIHk9IjI2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFlM2E4YSI+NC4gWW91IGxvZyBpbiB3aXRoIHlvdXIgaW5zdGl0dXRpb24gYW5kPC90ZXh0PgogICAgPHRleHQgeD0iNzY1IiB5PSIyODMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxZTNhOGEiPmFncmVlIHRvIHNoYXJlIG5hbWUgYW5kIGVtYWlsPC90ZXh0PgoKICAgIDwhLS0gNSAtLT4KICAgIDxsaW5lIHgxPSI4MDAiIHkxPSIzNDAiIHgyPSIxNjIiIHkyPSIzNDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8dGV4dCB4PSI0ODAiIHk9IjMzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+NS4gUmVkaXJlY3QgYmFjayB0byB0aGUgcmVnaXN0ZXJlZCByZWRpcmVjdCBVUkkgd2l0aCBhIG9uZS10aW1lICJjb2RlIjwvdGV4dD4KCiAgICA8IS0tIDYgLS0+CiAgICA8bGluZSB4MT0iMTYwIiB5MT0iMzkwIiB4Mj0iNDc4IiB5Mj0iMzkwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIvPgogICAgPHRleHQgeD0iMzIwIiB5PSIzODEiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjYuIEdFVCAveWFtbXIvYXV0aC9jYWxsYmFjaz9jb2RlPS4uLiZhbXA7c3RhdGU9Li4uPC90ZXh0PgoKICAgIDwhLS0gNyAtLT4KICAgIDxsaW5lIHgxPSI0ODAiIHkxPSI0NDAiIHgyPSI3OTgiIHkyPSI0NDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8dGV4dCB4PSI2NDAiIHk9IjQzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Ny4gQ29kZSArIGNsaWVudCBzZWNyZXQgKHNlcnZlciB0byBzZXJ2ZXIpPC90ZXh0PgogICAgPGxpbmUgeDE9IjgwMCIgeTE9IjQ4NCIgeDI9IjQ4MiIgeTI9IjQ4NCIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDx0ZXh0IHg9IjY0MCIgeT0iNDc1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5JRCB0b2tlbjogc2lnbmVkIHByb29mIG9mIG5hbWUgYW5kIGVtYWlsPC90ZXh0PgoKICAgIDwhLS0gOCAtLT4KICAgIDxsaW5lIHgxPSI0ODAiIHkxPSI1NDAiIHgyPSIxNjIiIHkyPSI1NDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8dGV4dCB4PSIzMjAiIHk9IjUwMyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+OC4geWFtbXIgY2hlY2tzIHRoZSBzaWduYXR1cmUgYW5kIHRoYXQgdGhlIGFjY291bnQgaXM8L3RleHQ+CiAgICA8dGV4dCB4PSIzMjAiIHk9IjUxOSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+b24gdGhlIGFsbG93bGlzdCwgc3RhcnRzIGEgc2Vzc2lvbiAoY29va2llKSwgYW5kIHNlbmRzPC90ZXh0PgogICAgPHRleHQgeD0iMzIwIiB5PSI1MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnlvdSB0byAvZGFzaGJvYXJkLiBBbiBhY2NvdW50IG5vdCBvbiB0aGUgbGlzdCBnb2VzIGJhY2s8L3RleHQ+CiAgICA8dGV4dCB4PSIzMjAiIHk9IjU1MSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+dG8gc2lnbi1pbiB3aXRoIGEgIm5vdCBhdXRob3JpemVkIiBub3RpY2UuPC90ZXh0PgogIDwvZz4KCiAgPHRleHQgeD0iNDgwIiB5PSI1NzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiM0NzU1NjkiPllvdXIgcGFzc3dvcmQgb25seSBldmVyIGdvZXMgdG8gR2xvYnVzIGFuZCB5b3VyIGluc3RpdHV0aW9uLiBUaGUgY2xpZW50IHNlY3JldCBvbmx5IGV2ZXIgZ29lcyBmcm9tIHlhbW1yIHRvIEdsb2J1cy48L3RleHQ+Cjwvc3ZnPgo=" alt="Sign-in sequence between the browser, yammr, and Globus Auth" /></p>
 <p>The important points:</p>
 <ul>
 <li>yammr never sees anyone&#39;s password. The browser is sent to Globus,
@@ -433,12 +451,35 @@ browser.</li>
 <li>Globus insists that redirect URIs use HTTPS (the only exception is
 <code>http://localhost</code>, for testing). This is why the AWS host
 needs a real DNS name and a certificate.</li>
+<li>In step 8, after the signature check, yammr checks the reported
+email against its allowlist before starting a session. See <a href="#who-can-sign-in">Who can sign in</a> below.</li>
 </ul>
 <p>After sign-in, the browser holds a session cookie valid for 8 hours.
 Sessions are kept in memory, so restarting yammr signs everyone out of
 the website. API tokens are stored on disk and keep working.</p>
+<h3 id="who-can-sign-in">Who can sign in</h3>
+<p>Authentication and authorization are separate gates.</p>
+<ol type="1">
+<li><strong>Authentication</strong> is Globus&#39;s job (and your
+institution&#39;s behind it). Passing it proves <em>who</em> the visitor
+is.</li>
+<li><strong>Authorization</strong> is yammr&#39;s job. Right after sign-in —
+before any session exists — yammr compares the email Globus reported
+against the <code>allowlist</code> in its configuration. Only listed
+accounts get in.</li>
+</ol>
+<p>Matching is on the exact email address, ignoring letter case. An
+account for which Globus reports no email matches nothing and is
+refused. If the allowlist is missing or empty, <em>everyone</em> is
+refused: access is closed by default, and yammr says so in its log at
+start-up. A visitor who is refused lands back on the sign-in page with a
+&quot;not authorized&quot; notice.</p>
+<p>The same check guards the API on every request, against the account
+the presented token was issued to. So removing someone from the list
+stops their existing tokens too — after a restart, on their next
+request.</p>
 <h3 id="how-an-api-request-travels">How an API request travels</h3>
-<p><img role="img" aria-label="Path of one API request from the client through nginx, yammr, and the SSH tunnel to vLLM, and back" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgMzAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idCBkIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSwgJ1NlZ29lIFVJJywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlIGlkPSJ0Ij5QYXRoIG9mIG9uZSBBUEkgcmVxdWVzdDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkFuIEFQSSByZXF1ZXN0IHBhc3NlcyBmcm9tIHRoZSBjbGllbnQgdG8gbmdpbngsIHRvIHlhbW1yLCB0aHJvdWdoIHRoZSBTU0ggdHVubmVsLCB0byB2TExNLCBhbmQgdGhlIGFuc3dlciBzdHJlYW1zIGJhY2sgdGhlIHNhbWUgd2F5LjwvZGVzYz4KICA8ZGVmcz4KICAgIDxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiMzMzQxNTUiLz48L21hcmtlcj4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSIzMDAiIHJ4PSIxMCIgZmlsbD0iI2ZmZmZmZiIvPgoKICA8ZyBmb250LXNpemU9IjEzIiBmaWxsPSIjMGYxNzJhIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4KICAgIDxyZWN0IHg9IjIwIiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmOGZhZmMiIHN0cm9rZT0iIzk0YTNiOCIvPgogICAgPHRleHQgeD0iOTAiIHk9Ijk4IiBmb250LXdlaWdodD0iNjAwIiBmb250LXNpemU9IjE0Ij5BUEkgY2xpZW50PC90ZXh0PgogICAgPHRleHQgeD0iOTAiIHk9IjExOCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+c2VuZHMgaXRzIHlhbW1yPC90ZXh0PgogICAgPHRleHQgeD0iOTAiIHk9IjEzNCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+dG9rZW4gKHlrXy4uLik8L3RleHQ+CgogICAgPHJlY3QgeD0iMjE1IiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmZmY3ZWQiIHN0cm9rZT0iI2VhNTgwYyIvPgogICAgPHRleHQgeD0iMjg1IiB5PSI5OCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+bmdpbng8L3RleHQ+CiAgICA8dGV4dCB4PSIyODUiIHk9IjExOCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+cmVtb3ZlcyBUTFMsPC90ZXh0PgogICAgPHRleHQgeD0iMjg1IiB5PSIxMzQiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzQxNTUiPnBhc3NlcyBpdCBvbjwvdGV4dD4KCiAgICA8cmVjdCB4PSI0MTAiIHk9IjcwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9Ijg0IiByeD0iOCIgZmlsbD0iI2ZmZjdlZCIgc3Ryb2tlPSIjZWE1ODBjIi8+CiAgICA8dGV4dCB4PSI0ODAiIHk9Ijk4IiBmb250LXdlaWdodD0iNjAwIiBmb250LXNpemU9IjE0Ij55YW1tcjwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMTE4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5jaGVja3MgdGhlIHRva2VuLDwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMTM0IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5zd2FwcyBpbiB1cHN0cmVhbSBrZXk8L3RleHQ+CgogICAgPHJlY3QgeD0iNjA1IiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmMGZkZmEiIHN0cm9rZT0iIzBmNzY2ZSIvPgogICAgPHRleHQgeD0iNjc1IiB5PSI5OCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+U1NIIHR1bm5lbDwvdGV4dD4KICAgIDx0ZXh0IHg9IjY3NSIgeT0iMTE4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5lbmNyeXB0ZWQgbGluazwvdGV4dD4KICAgIDx0ZXh0IHg9IjY3NSIgeT0iMTM0IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5BV1MgdG8gR1BVIG5vZGU8L3RleHQ+CgogICAgPHJlY3QgeD0iODAwIiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmNWYzZmYiIHN0cm9rZT0iIzdjM2FlZCIvPgogICAgPHRleHQgeD0iODcwIiB5PSI5OCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+dkxMTTwvdGV4dD4KICAgIDx0ZXh0IHg9Ijg3MCIgeT0iMTE4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5ydW5zIEtpbWktSzM8L3RleHQ+CiAgICA8dGV4dCB4PSI4NzAiIHk9IjEzNCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+b24gdGhlIEdQVXM8L3RleHQ+CgogICAgPGxpbmUgeDE9IjE2MCIgeTE9IjEwMCIgeDI9IjIxMyIgeTI9IjEwMCIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDxsaW5lIHgxPSIzNTUiIHkxPSIxMDAiIHgyPSI0MDgiIHkyPSIxMDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iNTUwIiB5MT0iMTAwIiB4Mj0iNjAzIiB5Mj0iMTAwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIvPgogICAgPGxpbmUgeDE9Ijc0NSIgeTE9IjEwMCIgeDI9Ijc5OCIgeTI9IjEwMCIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KCiAgICA8bGluZSB4MT0iODAwIiB5MT0iMTMwIiB4Mj0iNzQ3IiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iNjA1IiB5MT0iMTMwIiB4Mj0iNTUyIiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iNDEwIiB5MT0iMTMwIiB4Mj0iMzU3IiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iMjE1IiB5MT0iMTMwIiB4Mj0iMTYyIiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CgogICAgPHRleHQgeD0iMTg3IiB5PSIxODgiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzQxNTUiPkhUVFBTIDo0NDM8L3RleHQ+CiAgICA8dGV4dCB4PSIzODIiIHk9IjE4OCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+SFRUUCA6NDQzNDwvdGV4dD4KICAgIDx0ZXh0IHg9IjU3NyIgeT0iMTg4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5IVFRQIDozMDAwMDwvdGV4dD4KICAgIDx0ZXh0IHg9Ijc3MiIgeT0iMTg4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5IVFRQIDo4MDAwPC90ZXh0PgogICAgPHRleHQgeD0iMTg3IiB5PSIyMDYiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM2NDc0OGIiPnB1YmxpYyBpbnRlcm5ldDwvdGV4dD4KICAgIDx0ZXh0IHg9IjM4MiIgeT0iMjA2IiBmb250LXNpemU9IjExIiBmaWxsPSIjNjQ3NDhiIj5pbnNpZGUgQVdTIGhvc3Q8L3RleHQ+CiAgICA8dGV4dCB4PSI1NzciIHk9IjIwNiIgZm9udC1zaXplPSIxMSIgZmlsbD0iIzY0NzQ4YiI+aW5zaWRlIEFXUyBob3N0PC90ZXh0PgogICAgPHRleHQgeD0iNzcyIiB5PSIyMDYiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM2NDc0OGIiPmluc2lkZSBHUFUgbm9kZTwvdGV4dD4KCiAgICA8dGV4dCB4PSI0ODAiIHk9IjI1MCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzQ3NTU2OSI+U29saWQgYXJyb3dzOiB0aGUgcmVxdWVzdC4gRGFzaGVkIGFycm93czogdGhlIGFuc3dlciwgc2VudCBiYWNrIHBpZWNlIGJ5IHBpZWNlIHdoZW4gc3RyZWFtaW5nIGlzIG9uLjwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMjcwIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNDc1NTY5Ij5Pbmx5IFBPU1QgL3YxL2NoYXQvY29tcGxldGlvbnMsIC92MS9jb21wbGV0aW9ucywgL3YxL2VtYmVkZGluZ3MgYW5kIEdFVCAvdjEvbW9kZWxzIGFyZSBsZXQgdGhyb3VnaC48L3RleHQ+CiAgICA8dGV4dCB4PSI0ODAiIHk9IjQwIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNjAwIj5PbmUgQVBJIHJlcXVlc3QsIGVuZCB0byBlbmQ8L3RleHQ+CiAgPC9nPgo8L3N2Zz4K" alt="Path of one API request from the client through nginx, yammr, and the SSH tunnel to vLLM, and back" /></p>
+<p><img role="img" aria-label="Path of one API request from the client through nginx, yammr, and the SSH tunnel to vLLM, and back" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgMzAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idCBkIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSwgJ1NlZ29lIFVJJywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlIGlkPSJ0Ij5QYXRoIG9mIG9uZSBBUEkgcmVxdWVzdDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkFuIEFQSSByZXF1ZXN0IHBhc3NlcyBmcm9tIHRoZSBjbGllbnQgdG8gbmdpbngsIHRvIHlhbW1yICh3aGljaCBjaGVja3MgdGhlIHRva2VuIGFuZCB0aGF0IGl0cyBvd25lciBpcyBvbiB0aGUgYWxsb3dsaXN0KSwgdGhyb3VnaCB0aGUgU1NIIHR1bm5lbCwgdG8gdkxMTSwgYW5kIHRoZSBhbnN3ZXIgc3RyZWFtcyBiYWNrIHRoZSBzYW1lIHdheS48L2Rlc2M+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJhIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0byI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMzM0MTU1Ii8+PC9tYXJrZXI+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iMzAwIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz4KCiAgPGcgZm9udC1zaXplPSIxMyIgZmlsbD0iIzBmMTcyYSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+CiAgICA8cmVjdCB4PSIyMCIgeT0iNzAiIHdpZHRoPSIxNDAiIGhlaWdodD0iODQiIHJ4PSI4IiBmaWxsPSIjZjhmYWZjIiBzdHJva2U9IiM5NGEzYjgiLz4KICAgIDx0ZXh0IHg9IjkwIiB5PSI5OCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+QVBJIGNsaWVudDwvdGV4dD4KICAgIDx0ZXh0IHg9IjkwIiB5PSIxMTgiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzQxNTUiPnNlbmRzIGl0cyB5YW1tcjwvdGV4dD4KICAgIDx0ZXh0IHg9IjkwIiB5PSIxMzQiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzQxNTUiPnRva2VuICh5a18uLi4pPC90ZXh0PgoKICAgIDxyZWN0IHg9IjIxNSIgeT0iNzAiIHdpZHRoPSIxNDAiIGhlaWdodD0iODQiIHJ4PSI4IiBmaWxsPSIjZmZmN2VkIiBzdHJva2U9IiNlYTU4MGMiLz4KICAgIDx0ZXh0IHg9IjI4NSIgeT0iOTgiIGZvbnQtd2VpZ2h0PSI2MDAiIGZvbnQtc2l6ZT0iMTQiPm5naW54PC90ZXh0PgogICAgPHRleHQgeD0iMjg1IiB5PSIxMTgiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzQxNTUiPnJlbW92ZXMgVExTLDwvdGV4dD4KICAgIDx0ZXh0IHg9IjI4NSIgeT0iMTM0IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5wYXNzZXMgaXQgb248L3RleHQ+CgogICAgPHJlY3QgeD0iNDEwIiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmZmY3ZWQiIHN0cm9rZT0iI2VhNTgwYyIvPgogICAgPHRleHQgeD0iNDgwIiB5PSI5MiIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+eWFtbXI8L3RleHQ+CiAgICA8dGV4dCB4PSI0ODAiIHk9IjExMiIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+Y2hlY2tzIHRoZSB0b2tlbiBhbmQ8L3RleHQ+CiAgICA8dGV4dCB4PSI0ODAiIHk9IjEyOCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+dGhlIGFsbG93bGlzdCwgdGhlbjwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMTQ0IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5zd2FwcyBpbiB1cHN0cmVhbSBrZXk8L3RleHQ+CgogICAgPHJlY3QgeD0iNjA1IiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmMGZkZmEiIHN0cm9rZT0iIzBmNzY2ZSIvPgogICAgPHRleHQgeD0iNjc1IiB5PSI5OCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+U1NIIHR1bm5lbDwvdGV4dD4KICAgIDx0ZXh0IHg9IjY3NSIgeT0iMTE4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5lbmNyeXB0ZWQgbGluazwvdGV4dD4KICAgIDx0ZXh0IHg9IjY3NSIgeT0iMTM0IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5BV1MgdG8gR1BVIG5vZGU8L3RleHQ+CgogICAgPHJlY3QgeD0iODAwIiB5PSI3MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI4NCIgcng9IjgiIGZpbGw9IiNmNWYzZmYiIHN0cm9rZT0iIzdjM2FlZCIvPgogICAgPHRleHQgeD0iODcwIiB5PSI5OCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1zaXplPSIxNCI+dkxMTTwvdGV4dD4KICAgIDx0ZXh0IHg9Ijg3MCIgeT0iMTE4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5ydW5zIEtpbWktSzM8L3RleHQ+CiAgICA8dGV4dCB4PSI4NzAiIHk9IjEzNCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+b24gdGhlIEdQVXM8L3RleHQ+CgogICAgPGxpbmUgeDE9IjE2MCIgeTE9IjEwMCIgeDI9IjIxMyIgeTI9IjEwMCIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KICAgIDxsaW5lIHgxPSIzNTUiIHkxPSIxMDAiIHgyPSI0MDgiIHkyPSIxMDAiIHN0cm9rZT0iIzMzNDE1NSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iNTUwIiB5MT0iMTAwIiB4Mj0iNjAzIiB5Mj0iMTAwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIvPgogICAgPGxpbmUgeDE9Ijc0NSIgeTE9IjEwMCIgeDI9Ijc5OCIgeTI9IjEwMCIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiLz4KCiAgICA8bGluZSB4MT0iODAwIiB5MT0iMTMwIiB4Mj0iNzQ3IiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iNjA1IiB5MT0iMTMwIiB4Mj0iNTUyIiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iNDEwIiB5MT0iMTMwIiB4Mj0iMzU3IiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CiAgICA8bGluZSB4MT0iMjE1IiB5MT0iMTMwIiB4Mj0iMTYyIiB5Mj0iMTMwIiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0IiBtYXJrZXItZW5kPSJ1cmwoI2EpIi8+CgogICAgPHRleHQgeD0iMTg3IiB5PSIxODgiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzQxNTUiPkhUVFBTIDo0NDM8L3RleHQ+CiAgICA8dGV4dCB4PSIzODIiIHk9IjE4OCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzNDE1NSI+SFRUUCA6NDQzNDwvdGV4dD4KICAgIDx0ZXh0IHg9IjU3NyIgeT0iMTg4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5IVFRQIDozMDAwMDwvdGV4dD4KICAgIDx0ZXh0IHg9Ijc3MiIgeT0iMTg4IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzM0MTU1Ij5IVFRQIDo4MDAwPC90ZXh0PgogICAgPHRleHQgeD0iMTg3IiB5PSIyMDYiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM2NDc0OGIiPnB1YmxpYyBpbnRlcm5ldDwvdGV4dD4KICAgIDx0ZXh0IHg9IjM4MiIgeT0iMjA2IiBmb250LXNpemU9IjExIiBmaWxsPSIjNjQ3NDhiIj5pbnNpZGUgQVdTIGhvc3Q8L3RleHQ+CiAgICA8dGV4dCB4PSI1NzciIHk9IjIwNiIgZm9udC1zaXplPSIxMSIgZmlsbD0iIzY0NzQ4YiI+aW5zaWRlIEFXUyBob3N0PC90ZXh0PgogICAgPHRleHQgeD0iNzcyIiB5PSIyMDYiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM2NDc0OGIiPmluc2lkZSBHUFUgbm9kZTwvdGV4dD4KCiAgICA8dGV4dCB4PSI0ODAiIHk9IjI1MCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzQ3NTU2OSI+U29saWQgYXJyb3dzOiB0aGUgcmVxdWVzdC4gRGFzaGVkIGFycm93czogdGhlIGFuc3dlciwgc2VudCBiYWNrIHBpZWNlIGJ5IHBpZWNlIHdoZW4gc3RyZWFtaW5nIGlzIG9uLjwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ4MCIgeT0iMjcwIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNDc1NTY5Ij5Pbmx5IFBPU1QgL3YxL2NoYXQvY29tcGxldGlvbnMsIC92MS9jb21wbGV0aW9ucywgL3YxL2VtYmVkZGluZ3MgYW5kIEdFVCAvdjEvbW9kZWxzIGFyZSBsZXQgdGhyb3VnaC48L3RleHQ+CiAgICA8dGV4dCB4PSI0ODAiIHk9IjI5MCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzQ3NTU2OSI+QSB2YWxpZCB0b2tlbiB3aG9zZSBvd25lciBpcyBub3Qgb24gdGhlIGFsbG93bGlzdCBnZXRzIDQwMzsgZXZlcnkgcmVxdWVzdCByZS1jaGVja3MuPC90ZXh0PgogICAgPHRleHQgeD0iNDgwIiB5PSI0MCIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjYwMCI+T25lIEFQSSByZXF1ZXN0LCBlbmQgdG8gZW5kPC90ZXh0PgogIDwvZz4KPC9zdmc+Cg==" alt="Path of one API request from the client through nginx, yammr, and the SSH tunnel to vLLM, and back" /></p>
 <p>Two different secrets are involved, and they are easy to confuse:</p>
 <table>
 <thead>
@@ -461,8 +502,9 @@ the website. API tokens are stored on disk and keep working.</p>
 </tr>
 </tbody>
 </table>
-<p>Users never see the upstream key. If someone leaves, you revoke their
-yammr token; the upstream key does not change.</p>
+<p>Users never see the upstream key. If someone leaves, you remove them
+from the allowlist — their token then fails too; the upstream key does
+not change.</p>
 <h3 id="why-the-tunnel-is-opened-from-the-gpu-node">Why the tunnel is
 opened from the GPU node</h3>
 <p>Site firewalls normally block connections coming <em>in</em> but
@@ -955,11 +997,12 @@ It is shown once. That is <code>YOUR_CLIENT_SECRET</code>.</p></li>
 path is <code>/yammr/auth/callback</code>, with no <code>/</code> at the
 end. <code>https://yammr.example.org/yammr/auth/callback/</code> will
 not work, and neither will <code>http://</code>.</li>
-<li><strong>&quot;Required Identity&quot; is your only access control.</strong>
-yammr gives an API token to anyone Globus lets through. Setting Required
-Identity to your institution means a person must have an identity from
-that institution linked to their Globus account. If you leave it empty,
-anyone with any Globus login can use your GPUs.</li>
+<li><strong>&quot;Required Identity&quot; is a second gate, not your access
+control.</strong> yammr&#39;s allowlist decides who may use the service; it
+sits <em>after</em> sign-in and refuses anyone Globus lets through who
+is not listed. Keep Required Identity set to your institution anyway:
+two gates are better than one, and the Globus gate narrows who can even
+attempt sign-in.</li>
 <li><strong>The secret is a password.</strong> Do not put it in email,
 chat, or Git. If it leaks, add a new secret, update yammr, then delete
 the old one.</li>
@@ -999,8 +1042,9 @@ end)</td>
 </tr>
 <tr>
 <td>Claims yammr reads</td>
-<td><code>email</code> (identifies the user) and <code>name</code>
-(shown on the dashboard)</td>
+<td><code>email</code> (identifies the user; matched against the
+allowlist, case-insensitively) and <code>name</code> (shown on the
+dashboard)</td>
 </tr>
 </tbody>
 </table>
@@ -1115,9 +1159,12 @@ and <code>client_redirect_uri</code>. <code>ls</code> should show
 <p>Mode <code>600</code> means only the <code>yammr</code> user can read
 it. That matters because the Globus client secret and the upstream key
 are written in this file in plain text.</p>
-<p>In the editor, fill in <code>client_id</code> and
-<code>client_secret</code>. The file should then look like this, with
-your own name where this shows <code>yammr.example.org</code>:</p>
+<p>In the editor, fill in <code>client_id</code>,
+<code>client_secret</code>, and put <strong>your own email
+address</strong> in <code>allowlist</code> — without it you cannot
+complete the sign-in in section 10, because access is closed by default.
+The file should then look like this, with your own name where this shows
+<code>yammr.example.org</code> and <code>you@example.org</code>:</p>
 <pre class="toml"><code>[server]
 port = 4434
 db_path = &quot;/var/lib/yammr/user_tokens.dets&quot;
@@ -1135,7 +1182,14 @@ issuer = &quot;https://auth.globus.org&quot;
 client_redirect_uri = &quot;https://yammr.example.org/yammr/auth/callback&quot;
 client_id = &quot;YOUR_CLIENT_ID&quot;
 client_secret = &quot;YOUR_CLIENT_SECRET&quot;
-scopes = [&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;]</code></pre>
+scopes = [&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;]
+allowlist = [&quot;you@example.org&quot;]</code></pre>
+<p>The email must be the one Globus reports for you (your institution&#39;s
+identity, not your Globus username). Add more addresses now or later;
+each is one account that may sign in. Matching ignores letter case. To
+stop an account, remove its address and restart yammr — its sessions and
+API tokens stop working, and it lands on the &quot;not authorized&quot; notice if
+it signs in again.</p>
 <p>You do not have <code>UPSTREAM_API_KEY</code> yet. Leave the
 placeholder; you fill it in during <a href="#12-connect-the-two-with-a-reverse-ssh-tunnel">section 12</a>.
 yammr starts and sign-in works without it.</p>
@@ -1226,6 +1280,13 @@ character.</td>
 <td>What to ask Globus for. Without it yammr also asks for
 <code>offline_access</code>, which Globus does not list.</td>
 </tr>
+<tr>
+<td><code>[oidc] allowlist</code></td>
+<td><strong>effectively yes</strong></td>
+<td>The email addresses authorized to use the service. Unset or empty,
+everyone is refused — sign-in and API tokens alike — and the start-up
+log warns about it. Exact match, letter case ignored.</td>
+</tr>
 </tbody>
 </table>
 <p>yammr finds this file through the environment variable
@@ -1259,6 +1320,14 @@ sent no token.</p>
 <pre class="bash"><code>sudo journalctl -u yammr -n 30 --no-pager</code></pre>
 <p>One warning is expected and harmless:</p>
 <pre><code>yammr: TLS listener disabled, missing [server] keys: [cert_path,key_path,tls_port]; serving plain HTTP only</code></pre>
+<p>Another line tells you the authorization posture. With the allowlist
+set from <a href="#8-configure-yammr">section 8</a> you should see, at
+<code>info</code> level:</p>
+<pre><code>yammr: allowlist active; 1 account(s) authorized</code></pre>
+<p>If instead it warns that the allowlist is unset or empty,
+<strong>every</strong> sign-in and token is being refused — fix
+<code>[oidc] allowlist</code> and restart before anyone tries to sign
+in.</p>
 <p>If the service is not running, the log will show an Erlang &quot;crash
 report&quot;. These are long, but the cause is usually in the first few
 lines. See <a href="#15-troubleshooting">section 15</a>.</p>
@@ -1352,7 +1421,11 @@ instead.</p>
 <p>You have everything needed for sign-in, even with no model connected.
 Press <strong>Continue with single sign-on</strong> on the sign-in page.
 You should be taken to Globus, then your institution&#39;s login, then back
-to a yammr dashboard showing your name. If not, see <a href="#15-troubleshooting">section 15</a>, and consider <a href="#19-appendix-a-try-sign-in-on-your-laptop-first">Appendix A</a> to
+to a yammr dashboard showing your name. If you instead land back on the
+sign-in page with a &quot;not authorized&quot; notice, your email is not on the
+allowlist: add it to <code>/etc/yammr/config.toml</code>,
+<code>sudo systemctl restart yammr</code>, and try again. Anything else:
+see <a href="#15-troubleshooting">section 15</a>, and consider <a href="#19-appendix-a-try-sign-in-on-your-laptop-first">Appendix A</a> to
 narrow it down.</p>
 <blockquote>
 <p><strong>This worked on the AWS test host.</strong> A real Globus
@@ -1954,7 +2027,9 @@ with a real model.</strong></p>
 <code>https://yammr.example.org/</code> and press <strong>Continue with
 single sign-on</strong>.</li>
 <li>Log in through Globus and your institution, and accept the consent
-page.</li>
+page. If you come back to a &quot;not authorized&quot; notice, your email is
+missing from the allowlist — see <a href="#who-can-sign-in">Who can sign
+in</a>.</li>
 <li>On the dashboard, generate an API token. It starts with
 <code>yk_</code> and is shown <strong>once</strong>; copy it now. yammr
 keeps only a fingerprint of it and cannot show it again. Each person has
@@ -2108,16 +2183,21 @@ yet run.</strong></p>
 </table>
 <p>yammr has no request log of its own. nginx&#39;s access log is the record
 of who connected and when, by IP address.</p>
-<h3 id="revoke-one-persons-token">Revoke one person&#39;s token</h3>
-<p>There is no administrator screen. A user can revoke their own token
-from the dashboard. To do it for them, on the <strong>[AWS
-host]</strong>:</p>
+<h3 id="remove-someones-access">Remove someone&#39;s access</h3>
+<p>The allowlist is the clean way: delete the address from
+<code>/etc/yammr/config.toml</code> and
+<code>sudo systemctl restart yammr</code>. Sign-in is then refused
+outright; any token the person holds returns
+<code>403 Account not authorized</code> on its next use; any open
+dashboard session is dropped.</p>
+<p>To revoke only a token, a user can do it from their own dashboard, or
+you can do it on the <strong>[AWS host]</strong> (there is no
+administrator screen):</p>
 <pre class="bash"><code>sudo -u yammr env HOME=/var/lib/yammr ERL_EPMD_ADDRESS=127.0.0.1 \
     /opt/yammr/bin/yammr eval &#39;yammr_tokens:revoke(&lt;&lt;&quot;person@example.org&quot;&gt;&gt;).&#39;</code></pre>
 <p>You should see <code>ok</code>. The address is the email Globus
-reported for that person. Note that they can sign in again and generate
-a new token unless they are also blocked at the Globus or institution
-level.</p>
+reported for that person. Revoked this way the person can sign in again
+and generate a new token; to stop that, use the allowlist.</p>
 <h3 id="back-up">Back up</h3>
 <p>The only state worth keeping is the token store and the
 configuration.</p>
@@ -2293,6 +2373,19 @@ Erlang crash reports are long; search for these phrases.</p>
 <td>As above</td>
 </tr>
 <tr>
+<td><code>{invalid_config,&quot;allowlist must be a list of strings&quot;}</code></td>
+<td>The <code>allowlist</code> setting is present but not a TOML array
+of strings</td>
+<td>Fix its shape in <a href="#8-configure-yammr">section 8</a></td>
+</tr>
+<tr>
+<td><code>allowlist is unset or empty; all sign-ins and API tokens are denied</code></td>
+<td>Not a crash: a warning that <code>[oidc] allowlist</code> is missing
+or <code>[]</code></td>
+<td>Add at least your own email and restart; until then everyone is
+refused</td>
+</tr>
+<tr>
 <td>A crash mentioning <code>tomerl</code></td>
 <td>The file is not valid TOML (often a missing quote)</td>
 <td>Check quotes and brackets</td>
@@ -2370,6 +2463,26 @@ tampered with</td>
 <code>cnh/globus-setup-guide</code> branch.</td>
 </tr>
 <tr>
+<td>Back at yammr&#39;s sign-in page with a <strong>&quot;not
+authorized&quot;</strong> notice</td>
+<td>Globus said yes, the allowlist said no</td>
+<td>Check the log for
+<code>Sign-in denied for &lt;email&gt; (not on the allowlist)</code>;
+add that exact email to <code>[oidc] allowlist</code> in
+<code>/etc/yammr/config.toml</code> and restart yammr. No entry matches
+a person without one, and an account Globus reports no email for is
+always denied</td>
+</tr>
+<tr>
+<td>Sign-in works but the dashboard sends you back to sign-in, after
+working before</td>
+<td>The email was removed from the allowlist while the session was
+live</td>
+<td>On purpose: see <a href="#remove-someones-access">Remove someone&#39;s
+access</a>. To restore, re-add the email and restart — the person signs
+in again</td>
+</tr>
+<tr>
 <td>Sign-in works but the dashboard sends you back to sign-in</td>
 <td>The session cookie is not being kept</td>
 <td>Check <code>public_url</code> starts with <code>https://</code> and
@@ -2408,6 +2521,14 @@ see.</p>
 <td>The <code>yk_</code> token is wrong, revoked, or replaced by a newer
 one</td>
 <td>Generate a new token on the dashboard</td>
+</tr>
+<tr>
+<td><code>403</code> <code>Account not authorized</code></td>
+<td>The token is valid, but its owner&#39;s email is not on the allowlist
+(the list may be unset, which denies everyone)</td>
+<td>Re-add the email to <code>[oidc] allowlist</code> and restart, or
+generate a token from an allowed account. Check the start-up log for the
+allowlist warning</td>
 </tr>
 <tr>
 <td><code>400</code> with an empty body</td>
@@ -2595,6 +2716,10 @@ reachable from outside: from your laptop,
 out.</label></li>
 <li><label><input type="checkbox"></input><code>/etc/yammr/config.toml</code>
 is mode 600 and owned by <code>yammr</code>.</label></li>
+<li><label><input type="checkbox"></input>The <code>allowlist</code> in that
+file contains exactly the accounts that should use the service, and the
+start-up log shows <code>allowlist active</code>, not the unset
+warning.</label></li>
 <li><label><input type="checkbox"></input>&quot;Required Identity&quot; is set on the
 Globus registration.</label></li>
 <li><label><input type="checkbox"></input>The redirect list at Globus contains
@@ -2632,17 +2757,17 @@ not mistakes in your setup.</p>
 </thead>
 <tbody>
 <tr>
-<td>No access list of its own</td>
-<td>Anyone Globus lets through gets a token</td>
-<td>Set Required Identity at Globus; a per-user or per-group allow-list
-in yammr would be a worthwhile addition</td>
+<td>The allowlist is a static list in the configuration file</td>
+<td>Granting or removing access means editing <code>allowlist</code> and
+restarting yammr; a restart also signs web users out</td>
+<td>Batch changes; restart at quiet times. Removal takes full effect at
+the restart: sessions, tokens and new sign-ins at once</td>
 </tr>
 <tr>
 <td>Users are identified by the <code>email</code> claim only</td>
-<td>Anyone for whom Globus reports no email is treated as one shared
-user called <code>unknown</code></td>
-<td>Keep the <code>email</code> scope; watch for <code>unknown</code> in
-the log</td>
+<td>An account Globus reports no email for can never get in</td>
+<td>Keep the <code>email</code> scope; the sign-in log shows exactly
+which email was denied</td>
 </tr>
 <tr>
 <td>No quotas, rate limits, or usage accounting</td>
@@ -2653,7 +2778,8 @@ logs</td>
 </tr>
 <tr>
 <td>One token per user, with no expiry</td>
-<td>A leaked token works until revoked</td>
+<td>A leaked token works until revoked, or until the account leaves the
+allowlist</td>
 <td>Ask users to regenerate periodically</td>
 </tr>
 <tr>
@@ -2693,10 +2819,9 @@ B</a></td>
 <td>Ignore it</td>
 </tr>
 <tr>
-<td>No automated tests</td>
+<td>Few automated tests</td>
 <td>Upgrades may break things</td>
-<td>Re-run <a href="#17-validation-checklist">section 17</a> after
-upgrading</td>
+<td><code>rebar3 eunit</code> covers the allowlist rule; re-run <a href="#17-validation-checklist">section 17</a> after upgrading</td>
 </tr>
 </tbody>
 </table>
@@ -2747,6 +2872,11 @@ yammr.</label></li>
 described; note any field names that differed.</label></li>
 <li><label><input type="checkbox"></input>Section 10: sign-in completes and
 the dashboard shows your name.</label></li>
+<li><label><input type="checkbox"></input>Section 10: with your email
+temporarily removed from <code>allowlist</code>, sign-in ends at the
+&quot;not authorized&quot; notice and the log shows
+<code>Sign-in denied for ...</code>. Put it back and
+restart.</label></li>
 <li><label><input type="checkbox"></input>The dashboard shows
 <code>https://yammr.example.org/v1</code> and model <code>kimi-k3</code>
 in its examples.</label></li>
@@ -2779,6 +2909,10 @@ host.</label></li>
 <li><label><input type="checkbox"></input>Section 13: token generated;
 <code>curl</code> model list, a reply, and a streamed reply that arrives
 gradually.</label></li>
+<li><label><input type="checkbox"></input>Section 13: with your email
+temporarily removed from <code>allowlist</code>, the same token gets
+<code>403 Account not authorized</code>. Put it back and
+restart.</label></li>
 <li><label><input type="checkbox"></input>Section 13: a request that takes
 more than a minute to start answering still succeeds.</label></li>
 <li><label><input type="checkbox"></input>Section 16: every line of the
@@ -2874,7 +3008,9 @@ issuer = &quot;https://auth.globus.org&quot;
 client_redirect_uri = &quot;http://localhost:4434/yammr/auth/callback&quot;
 client_id = &quot;YOUR_CLIENT_ID&quot;
 client_secret = &quot;YOUR_CLIENT_SECRET&quot;
-scopes = [&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;]</code></pre></li>
+scopes = [&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;]
+# Replace with the email Globus reports for you; without it you are denied.
+allowlist = [&quot;you@example.org&quot;]</code></pre></li>
 <li><p>Start yammr and turn up logging:</p>
 <pre class="bash"><code>YAMMR_CONFIG_PATH=$PWD/local.toml rebar3 shell</code></pre>
 <p>At the <code>1&gt;</code> prompt that appears, type:</p>

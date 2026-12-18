@@ -28,3 +28,7 @@ client_id = "YOUR_CLIENT_ID"
 client_secret = "YOUR_CLIENT_SECRET"
 # Globus does not list offline_access, so ask only for these three.
 scopes = ["openid", "profile", "email"]
+# The email addresses authorized to use the service (exactly as Globus
+# reports them; letter case ignored). Unset or empty, NO ONE gets in:
+# access is closed by default. Put YOUR_EMAIL here before first sign-in.
+allowlist = ["YOUR_EMAIL"]

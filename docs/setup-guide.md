@@ -75,6 +75,9 @@ it.
 | **Client ID and client secret** | A username and password for *yammr itself*, issued by Globus when you register the application. The secret must be kept private. |
 | **Redirect URI** | The exact web address Globus sends the browser back to after login. Globus refuses any address you have not registered. Also called a callback URL. |
 | **Scope** | A named piece of information the application asks for at sign-in, such as `email`. |
+| **Authentication** | Proving who you are. The identity provider's job. |
+| **Authorization** | Deciding whether an authenticated account may use the service. In yammr this is the allowlist's job; it happens after authentication, never instead of it. |
+| **Allowlist** | The list of email addresses in yammr's configuration file whose accounts are authorized. An account not on the list can sign in with its institution but is refused at yammr's door. Unset or empty, the list refuses everyone. |
 | **API token** | A long random string (starts with `yk_`) that a program sends with each request to prove which user it acts for. yammr issues these. |
 | **TLS / HTTPS** | Encryption for web traffic. Needs a certificate, which you get free from Let's Encrypt. |
 | **Reverse proxy** | A web server that accepts connections from the internet and passes them to another program on the same machine. nginx plays this role. |
@@ -121,8 +124,9 @@ yammr has two jobs.
 
 1. **A small website.** People sign in, press a button to generate an API token, and see example
    commands for using it.
-2. **A relay.** Programs send requests to `/v1/...` with their API token. yammr checks the token,
-   replaces it with the model server's own key, and passes the request to the model server.
+2. **A relay.** Programs send requests to `/v1/...` with their API token. yammr checks the token
+   and that the account behind it is on the allowlist, replaces the token with the model server's
+   own key, and passes the request to the model server.
 
 It is early-stage software (its own README calls it "prototype-level code"). In the version this
 guide uses it has one model server behind it, no usage limits, no usage accounting, and no
@@ -144,10 +148,31 @@ The important points:
   secret**. That happens directly between the AWS host and Globus, never through the browser.
 - Globus insists that redirect URIs use HTTPS (the only exception is `http://localhost`, for
   testing). This is why the AWS host needs a real DNS name and a certificate.
+- In step 8, after the signature check, yammr checks the reported email against its allowlist
+  before starting a session. See [Who can sign in](#who-can-sign-in) below.
 
 After sign-in, the browser holds a session cookie valid for 8 hours. Sessions are kept in memory,
 so restarting yammr signs everyone out of the website. API tokens are stored on disk and keep
 working.
+
+### Who can sign in
+
+Authentication and authorization are separate gates.
+
+1. **Authentication** is Globus's job (and your institution's behind it). Passing it proves *who*
+   the visitor is.
+2. **Authorization** is yammr's job. Right after sign-in — before any session exists — yammr
+   compares the email Globus reported against the `allowlist` in its configuration. Only listed
+   accounts get in.
+
+Matching is on the exact email address, ignoring letter case. An account for which Globus reports
+no email matches nothing and is refused. If the allowlist is missing or empty, *everyone* is
+refused: access is closed by default, and yammr says so in its log at start-up. A visitor who is
+refused lands back on the sign-in page with a "not authorized" notice.
+
+The same check guards the API on every request, against the account the presented token was issued
+to. So removing someone from the list stops their existing tokens too — after a restart, on their
+next request.
 
 ### How an API request travels
 
@@ -160,8 +185,8 @@ Two different secrets are involved, and they are easy to confuse:
 | The user's yammr token (`yk_...`) | Each user | yammr |
 | The upstream key (`UPSTREAM_API_KEY`) | yammr's config file, and vLLM | vLLM |
 
-Users never see the upstream key. If someone leaves, you revoke their yammr token; the upstream
-key does not change.
+Users never see the upstream key. If someone leaves, you remove them from the allowlist — their
+token then fails too; the upstream key does not change.
 
 ### Why the tunnel is opened from the GPU node
 
@@ -580,10 +605,10 @@ Keep both values somewhere safe (a password manager) until [section 8](#8-config
 - **The redirect must match exactly.** yammr's callback path is `/yammr/auth/callback`, with no
   `/` at the end. `https://yammr.example.org/yammr/auth/callback/` will not work, and neither will
   `http://`.
-- **"Required Identity" is your only access control.** yammr gives an API token to anyone Globus
-  lets through. Setting Required Identity to your institution means a person must have an identity
-  from that institution linked to their Globus account. If you leave it empty, anyone with any
-  Globus login can use your GPUs.
+- **"Required Identity" is a second gate, not your access control.** yammr's allowlist decides who
+  may use the service; it sits *after* sign-in and refuses anyone Globus lets through who is not
+  listed. Keep Required Identity set to your institution anyway: two gates are better than one,
+  and the Globus gate narrows who can even attempt sign-in.
 - **The secret is a password.** Do not put it in email, chat, or Git. If it leaks, add a new
   secret, update yammr, then delete the old one.
 
@@ -600,7 +625,7 @@ They come from Globus's published configuration document at
 | Token endpoint | `https://auth.globus.org/v2/oauth2/token` |
 | Signing keys | `https://auth.globus.org/jwk.json` |
 | Scopes Globus lists | `openid`, `email`, `profile` |
-| Claims yammr reads | `email` (identifies the user) and `name` (shown on the dashboard) |
+| Claims yammr reads | `email` (identifies the user; matched against the allowlist, case-insensitively) and `name` (shown on the dashboard) |
 
 yammr only needs the issuer. At start-up it fetches the configuration document and finds the rest
 itself.
@@ -754,8 +779,10 @@ and `client_redirect_uri`. `ls` should show `-rw-------` and `yammr yammr`.
 Mode `600` means only the `yammr` user can read it. That matters because the Globus client secret
 and the upstream key are written in this file in plain text.
 
-In the editor, fill in `client_id` and `client_secret`. The file should then look like this,
-with your own name where this shows `yammr.example.org`:
+In the editor, fill in `client_id`, `client_secret`, and put **your own email address** in
+`allowlist` — without it you cannot complete the sign-in in section 10, because access is closed
+by default. The file should then look like this, with your own name where this shows
+`yammr.example.org` and `you@example.org`:
 
 ```toml
 [server]
@@ -776,7 +803,13 @@ client_redirect_uri = "https://yammr.example.org/yammr/auth/callback"
 client_id = "YOUR_CLIENT_ID"
 client_secret = "YOUR_CLIENT_SECRET"
 scopes = ["openid", "profile", "email"]
+allowlist = ["you@example.org"]
 ```
+
+The email must be the one Globus reports for you (your institution's identity, not your Globus
+username). Add more addresses now or later; each is one account that may sign in. Matching ignores
+letter case. To stop an account, remove its address and restart yammr — its sessions and API
+tokens stop working, and it lands on the "not authorized" notice if it signs in again.
 
 You do not have `UPSTREAM_API_KEY` yet. Leave the placeholder; you fill it in during
 [section 12](#12-connect-the-two-with-a-reverse-ssh-tunnel). yammr starts and sign-in works
@@ -801,6 +834,7 @@ without it.
 | `[oidc] client_redirect_uri` | yes | Must equal a redirect registered at Globus, character for character. |
 | `[oidc] client_id`, `client_secret` | yes | From Globus. |
 | `[oidc] scopes` | no | What to ask Globus for. Without it yammr also asks for `offline_access`, which Globus does not list. |
+| `[oidc] allowlist` | **effectively yes** | The email addresses authorized to use the service. Unset or empty, everyone is refused — sign-in and API tokens alike — and the start-up log warns about it. Exact match, letter case ignored. |
 
 yammr finds this file through the environment variable `YAMMR_CONFIG_PATH`; if that is not set
 it looks in `/etc/yammr/config.toml`, which is where you just put it.
@@ -854,6 +888,16 @@ One warning is expected and harmless:
 ```
 yammr: TLS listener disabled, missing [server] keys: [cert_path,key_path,tls_port]; serving plain HTTP only
 ```
+
+Another line tells you the authorization posture. With the allowlist set from
+[section 8](#8-configure-yammr) you should see, at `info` level:
+
+```
+yammr: allowlist active; 1 account(s) authorized
+```
+
+If instead it warns that the allowlist is unset or empty, **every** sign-in and token is being
+refused — fix `[oidc] allowlist` and restart before anyone tries to sign in.
 
 If the service is not running, the log will show an Erlang "crash report". These are long, but
 the cause is usually in the first few lines. See [section 15](#15-troubleshooting).
@@ -922,7 +966,9 @@ nginx give a clear "too large" error instead.
 
 You have everything needed for sign-in, even with no model connected. Press **Continue with
 single sign-on** on the sign-in page. You should be taken to Globus, then your institution's
-login, then back to a yammr dashboard showing your name. If not, see
+login, then back to a yammr dashboard showing your name. If you instead land back on the sign-in
+page with a "not authorized" notice, your email is not on the allowlist: add it to
+`/etc/yammr/config.toml`, `sudo systemctl restart yammr`, and try again. Anything else: see
 [section 15](#15-troubleshooting), and consider
 [Appendix A](#19-appendix-a-try-sign-in-on-your-laptop-first) to narrow it down.
 
@@ -1475,7 +1521,9 @@ a stand-in model server, and not yet with a real model.**
 ### Get a token
 
 1. **[laptop]** Open `https://yammr.example.org/` and press **Continue with single sign-on**.
-2. Log in through Globus and your institution, and accept the consent page.
+2. Log in through Globus and your institution, and accept the consent page. If you come back to a
+   "not authorized" notice, your email is missing from the allowlist — see
+   [Who can sign in](#who-can-sign-in).
 3. On the dashboard, generate an API token. It starts with `yk_` and is shown **once**; copy it
    now. yammr keeps only a fingerprint of it and cannot show it again. Each person has one token
    at a time; generating another replaces it.
@@ -1578,19 +1626,22 @@ Two things to know about Kimi-K3 through this route, from the vLLM recipe:
 yammr has no request log of its own. nginx's access log is the record of who connected and when,
 by IP address.
 
-### Revoke one person's token
+### Remove someone's access
 
-There is no administrator screen. A user can revoke their own token from the dashboard. To do it
-for them, on the **[AWS host]**:
+The allowlist is the clean way: delete the address from `/etc/yammr/config.toml` and
+`sudo systemctl restart yammr`. Sign-in is then refused outright; any token the person holds
+returns `403 Account not authorized` on its next use; any open dashboard session is dropped.
+
+To revoke only a token, a user can do it from their own dashboard, or you can do it on the
+**[AWS host]** (there is no administrator screen):
 
 ```bash
 sudo -u yammr env HOME=/var/lib/yammr ERL_EPMD_ADDRESS=127.0.0.1 \
     /opt/yammr/bin/yammr eval 'yammr_tokens:revoke(<<"person@example.org">>).'
 ```
 
-You should see `ok`. The address is the email Globus reported for that person. Note that they can
-sign in again and generate a new token unless they are also blocked at the Globus or institution
-level.
+You should see `ok`. The address is the email Globus reported for that person. Revoked this way
+the person can sign in again and generate a new token; to stop that, use the allowlist.
 
 ### Back up
 
@@ -1666,6 +1717,8 @@ these phrases.
 | `{badmatch,{error,not_found}}` and `yammr_app,oidc_config` | A required `[oidc]` setting is missing or misspelled | Compare with [section 8](#8-configure-yammr) |
 | `{badmatch,{error,not_found}}` and `yammr_app,proxy_config` | A required `[upstream]` setting is missing | As above |
 | `{badmatch,{error,not_found}}` and `yammr_app,start` | `[server] port` is missing | As above |
+| `{invalid_config,"allowlist must be a list of strings"}` | The `allowlist` setting is present but not a TOML array of strings | Fix its shape in [section 8](#8-configure-yammr) |
+| `allowlist is unset or empty; all sign-ins and API tokens are denied` | Not a crash: a warning that `[oidc] allowlist` is missing or `[]` | Add at least your own email and restart; until then everyone is refused |
 | A crash mentioning `tomerl` | The file is not valid TOML (often a missing quote) | Check quotes and brackets |
 | A crash mentioning `oidcc_provider_configuration_worker` | yammr could not fetch Globus's configuration at start-up | Check the issuer is exactly `https://auth.globus.org`, and that `curl https://auth.globus.org/.well-known/openid-configuration` works from the AWS host |
 | `eaddrinuse` | Something else is using port 4434 | `sudo ss -ltnp \| grep 4434` |
@@ -1683,6 +1736,8 @@ The first three rows were observed on a laptop build; the others are inferred fr
 | Log: `Token exchange failed: ...` | Usually a wrong client secret or client ID | Re-copy both from Globus |
 | Log: `State did not match` or `Missing some other state/code` | Globus sent back an error instead of a code, or the reply was tampered with | Read the log line for the reason Globus gave |
 | The browser bounces between yammr and Globus without end | The short-lived sign-in cookie is being dropped | Use the `https://` address, and the same host name as in `client_redirect_uri`. Make sure you are running the `cnh/globus-setup-guide` branch. |
+| Back at yammr's sign-in page with a **"not authorized"** notice | Globus said yes, the allowlist said no | Check the log for `Sign-in denied for <email> (not on the allowlist)`; add that exact email to `[oidc] allowlist` in `/etc/yammr/config.toml` and restart yammr. No entry matches a person without one, and an account Globus reports no email for is always denied |
+| Sign-in works but the dashboard sends you back to sign-in, after working before | The email was removed from the allowlist while the session was live | On purpose: see [Remove someone's access](#remove-someones-access). To restore, re-add the email and restart — the person signs in again |
 | Sign-in works but the dashboard sends you back to sign-in | The session cookie is not being kept | Check `public_url` starts with `https://` and that you browse over HTTPS |
 | Log shows nothing at all about sign-in | Log level is still `warning` | Repeat "Make sign-in problems visible" in [section 7](#7-install-erlang-and-build-yammr) and restart |
 
@@ -1698,6 +1753,7 @@ The first three rows were observed on a laptop build; the others are inferred fr
 | You see | Cause | Fix |
 |---|---|---|
 | `401` `Invalid token` | The `yk_` token is wrong, revoked, or replaced by a newer one | Generate a new token on the dashboard |
+| `403` `Account not authorized` | The token is valid, but its owner's email is not on the allowlist (the list may be unset, which denies everyone) | Re-add the email to `[oidc] allowlist` and restart, or generate a token from an allowed account. Check the start-up log for the allowlist warning |
 | `400` with an empty body | The `Authorization` header is malformed, for example an empty variable | Check `echo $YAMMR_API_KEY` |
 | `403` `forbidden` | The path is not one of the four yammr relays | See [section 13](#13-first-sign-in-and-first-request) |
 | `502` `Connection refused at upstream` | Nothing is answering on `127.0.0.1:30000` | Tunnel or vLLM is down; run tests 1 and 2 above. yammr answers `502` even for a bad token when the upstream is down. |
@@ -1743,6 +1799,8 @@ On the **[GPU node]**, `sudo journalctl -u yammr-tunnel -n 30 --no-pager` shows 
 - [ ] Port 4434 is **not** reachable from outside: from your laptop,
       `curl -m 5 "http://$YAMMR_HOST:4434/"` times out.
 - [ ] `/etc/yammr/config.toml` is mode 600 and owned by `yammr`.
+- [ ] The `allowlist` in that file contains exactly the accounts that should use the service, and
+      the start-up log shows `allowlist active`, not the unset warning.
 - [ ] "Required Identity" is set on the Globus registration.
 - [ ] The redirect list at Globus contains only addresses you use.
 - [ ] vLLM is published on `127.0.0.1` only: from another machine at your site,
@@ -1763,10 +1821,10 @@ These are properties of the software in the version this guide uses, not mistake
 
 | Limitation | Consequence | What you can do |
 |---|---|---|
-| No access list of its own | Anyone Globus lets through gets a token | Set Required Identity at Globus; a per-user or per-group allow-list in yammr would be a worthwhile addition |
-| Users are identified by the `email` claim only | Anyone for whom Globus reports no email is treated as one shared user called `unknown` | Keep the `email` scope; watch for `unknown` in the log |
+| The allowlist is a static list in the configuration file | Granting or removing access means editing `allowlist` and restarting yammr; a restart also signs web users out | Batch changes; restart at quiet times. Removal takes full effect at the restart: sessions, tokens and new sign-ins at once |
+| Users are identified by the `email` claim only | An account Globus reports no email for can never get in | Keep the `email` scope; the sign-in log shows exactly which email was denied |
 | No quotas, rate limits, or usage accounting | One user can occupy the whole model; dashboard usage figures are placeholders | Use vLLM's `--max-num-seqs` as a ceiling; review nginx logs |
-| One token per user, with no expiry | A leaked token works until revoked | Ask users to regenerate periodically |
+| One token per user, with no expiry | A leaked token works until revoked, or until the account leaves the allowlist | Ask users to regenerate periodically |
 | One model server | No fail-over, no choice of models | See [Appendix B](#20-appendix-b-what-changes-on-newer-yammr-branches) |
 | Sessions held in memory | A restart signs web users out | Restart at quiet times |
 | Secrets in the config file in plain text | Anyone who can read the file has them | Keep mode 600; restrict who has sudo |
@@ -1774,7 +1832,7 @@ These are properties of the software in the version this guide uses, not mistake
 | No health-check address | Monitoring must use `/` (expect 200) | |
 | Request body limit of 8 MB; query strings are not forwarded | Very large image requests fail | |
 | Hidden `/system` page shows made-up models | Cosmetic | Ignore it |
-| No automated tests | Upgrades may break things | Re-run [section 17](#17-validation-checklist) after upgrading |
+| Few automated tests | Upgrades may break things | `rebar3 eunit` covers the allowlist rule; re-run [section 17](#17-validation-checklist) after upgrading |
 
 ---
 
@@ -1807,6 +1865,8 @@ run anywhere.
 
 - [ ] Section 6: registration created as described; note any field names that differed.
 - [ ] Section 10: sign-in completes and the dashboard shows your name.
+- [ ] Section 10: with your email temporarily removed from `allowlist`, sign-in ends at the "not
+      authorized" notice and the log shows `Sign-in denied for ...`. Put it back and restart.
 - [ ] The dashboard shows `https://yammr.example.org/v1` and model `kimi-k3` in its examples.
 - [ ] Sign-in is refused for an account without an identity at your institution.
 
@@ -1827,6 +1887,8 @@ run anywhere.
       host.
 - [ ] Section 13: token generated; `curl` model list, a reply, and a streamed reply that arrives
       gradually.
+- [ ] Section 13: with your email temporarily removed from `allowlist`, the same token gets
+      `403 Account not authorized`. Put it back and restart.
 - [ ] Section 13: a request that takes more than a minute to start answering still succeeds.
 - [ ] Section 16: every line of the security checklist.
 
@@ -1921,6 +1983,8 @@ sign-in problem from [section 15](#15-troubleshooting).
    client_id = "YOUR_CLIENT_ID"
    client_secret = "YOUR_CLIENT_SECRET"
    scopes = ["openid", "profile", "email"]
+   # Replace with the email Globus reports for you; without it you are denied.
+   allowlist = ["you@example.org"]
    ```
 
 4. Start yammr and turn up logging:

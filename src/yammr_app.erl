@@ -8,6 +8,7 @@ start(_StartType, _StartArgs) ->
     {ok, SupPid} = yammr_sup:start_link(ConfigPath),
 
     {ok, YammrPort} = yammr_config:get([server, port]),
+    ok = log_allowlist(),
 
     % Configure
     % Compile the routes into a opaque dispatch rules
@@ -105,3 +106,17 @@ missing_tls_keys() ->
         K
      || K <- [cert_path, key_path, tls_port], yammr_config:get([server, K]) =:= {error, not_found}
     ].
+
+%% The authorization posture is part of the boot story: an unset
+%% allowlist means every sign-in and every token is denied (closed by
+%% default), which must be loud in the log, not discovered by the first
+%% user who cannot get in.
+log_allowlist() ->
+    case yammr_allowlist:status() of
+        #{configured := false} ->
+            logger:warning(
+                "yammr: [oidc] allowlist is unset or empty; all sign-ins and API tokens are denied"
+            );
+        #{count := Count} ->
+            logger:info("yammr: allowlist active; ~b account(s) authorized", [Count])
+    end.

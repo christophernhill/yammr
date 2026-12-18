@@ -29,4 +29,8 @@ reply_json(timeout, Msg, Req) ->
 reply_json(unauthorized, Msg, Req) ->
     Headers = #{<<"content-type">> => <<"application/json">>},
     Body = json:encode(Msg),
-    cowboy_req:reply(401, Headers, Body, Req).
+    cowboy_req:reply(401, Headers, Body, Req);
+reply_json(forbidden, Msg, Req) ->
+    Headers = #{<<"content-type">> => <<"application/json">>},
+    Body = json:encode(Msg),
+    cowboy_req:reply(403, Headers, Body, Req).

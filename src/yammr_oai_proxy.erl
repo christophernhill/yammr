@@ -45,7 +45,12 @@ proxy(Req0, #{up_host := UpHost, up_port := UpPort, up_token := UpToken} = State
         {ok, _Proto} ?= gun:await_up(ConnPid),
         MRef = monitor(process, ConnPid),
         % Check validity of the key
-        {ok, _User} ?= valid_token(Req0),
+        {ok, User} ?= valid_token(Req0),
+        % A valid token proves nothing about authorization: the owner may
+        % have been removed from the allowlist since the token was
+        % issued, and removal must bite on the next request (invariant 2,
+        % docs/developer-guide.md).
+        true ?= yammr_allowlist:allows(User),
         {StreamRef, Req1} = relay(UpToken, ConnPid, Req0),
         {response, IsFin, Status, Headers} ?=
             gun:await(ConnPid, StreamRef, timeout(State, ?HEADER_TIMEOUT), MRef),
@@ -78,6 +83,18 @@ proxy(Req0, #{up_host := UpHost, up_port := UpPort, up_token := UpToken} = State
                         }
                 },
             Req2 = yammr_util:reply_json(unauthorized, Message, Req0),
+            {ok, Req2, State};
+        % The `true ?=' check above: valid token, account not allowed
+        false ->
+            Message =
+                #{
+                    error =>
+                        #{
+                            message => <<"Account not authorized">>,
+                            type => <<"invalid_request_error">>
+                        }
+                },
+            Req2 = yammr_util:reply_json(forbidden, Message, Req0),
             {ok, Req2, State};
         % Failed to bring the connection up
         {error, Reason} ->

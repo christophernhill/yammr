@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title id="t">Path of one API request</title>
-  <desc id="d">An API request passes from the client to nginx, to yammr, through the SSH tunnel, to vLLM, and the answer streams back the same way.</desc>
+  <desc id="d">An API request passes from the client to nginx, to yammr (which checks the token and that its owner is on the allowlist), through the SSH tunnel, to vLLM, and the answer streams back the same way.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
   </defs>
@@ -18,9 +18,10 @@
     <text x="285" y="134" font-size="12" fill="#334155">passes it on</text>
 
     <rect x="410" y="70" width="140" height="84" rx="8" fill="#fff7ed" stroke="#ea580c"/>
-    <text x="480" y="98" font-weight="600" font-size="14">yammr</text>
-    <text x="480" y="118" font-size="12" fill="#334155">checks the token,</text>
-    <text x="480" y="134" font-size="12" fill="#334155">swaps in upstream key</text>
+    <text x="480" y="92" font-weight="600" font-size="14">yammr</text>
+    <text x="480" y="112" font-size="12" fill="#334155">checks the token and</text>
+    <text x="480" y="128" font-size="12" fill="#334155">the allowlist, then</text>
+    <text x="480" y="144" font-size="12" fill="#334155">swaps in upstream key</text>
 
     <rect x="605" y="70" width="140" height="84" rx="8" fill="#f0fdfa" stroke="#0f766e"/>
     <text x="675" y="98" font-weight="600" font-size="14">SSH tunnel</text>
@@ -53,6 +54,7 @@
 
     <text x="480" y="250" font-size="12" fill="#475569">Solid arrows: the request. Dashed arrows: the answer, sent back piece by piece when streaming is on.</text>
     <text x="480" y="270" font-size="12" fill="#475569">Only POST /v1/chat/completions, /v1/completions, /v1/embeddings and GET /v1/models are let through.</text>
+    <text x="480" y="290" font-size="12" fill="#475569">A valid token whose owner is not on the allowlist gets 403; every request re-checks.</text>
     <text x="480" y="40" font-size="14" font-weight="600">One API request, end to end</text>
   </g>
 </svg>

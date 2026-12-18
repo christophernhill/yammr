@@ -7,6 +7,9 @@
 -define(SIGNED_IN_PATH, <<"/dashboard">>).
 -define(SIGNED_OUT_PATH, <<"/">>).
 -define(SIGNIN_FAILED_PATH, <<"/?error=1">>).
+%% An authenticated account that is not on the allowlist (invariant 1 is
+%% enforced here, in callback/2).
+-define(DENIED_PATH, <<"/?denied=1">>).
 %% Fresh login entry point. A dead handshake is always recoverable by
 %% starting over, so does_not_exist/expired redirect here instead of
 %% showing the error page.
@@ -88,13 +91,20 @@ callback(Req0, Opts) ->
                 nonce => Nonce,
                 pkce_verifier => PkceVerifier
             }),
-        % TEMP DEBUG: dump the entire token record to see what the IdP gives us.
-        % logged at `error' because sys.config pins logger_level to warning.
         Claims = yammr_oidcc:id_claims(Token),
-        logger:info("Sign-in complete for ~s", [maps:get(<<"email">>, Claims, <<"?">>)]),
-        Req1 = yammr_session:start(Claims, Req0),
-        Req2 = clear_handshake_cookie(Req1),
-        {ok, redirect(?SIGNED_IN_PATH, Req2), Opts}
+        Email = maps:get(<<"email">>, Claims, <<"unknown">>),
+        % Authorization: the allowlist is checked before any session
+        % exists, never after (invariant 1, docs/developer-guide.md).
+        case yammr_allowlist:allows(Email) of
+            true ->
+                logger:info("Sign-in complete for ~s", [Email]),
+                Req1 = yammr_session:start(Claims, Req0),
+                Req2 = clear_handshake_cookie(Req1),
+                {ok, redirect(?SIGNED_IN_PATH, Req2), Opts};
+            false ->
+                logger:notice("Sign-in denied for ~s (not on the allowlist)", [Email]),
+                {ok, redirect(?DENIED_PATH, clear_handshake_cookie(Req0)), Opts}
+        end
     else
         {error, does_not_exist} ->
             logger:notice("Stale handshake presented; restarting login flow"),

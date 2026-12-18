@@ -32,8 +32,19 @@ init(Req0, login) ->
 init(Req0, Page) ->
     Req =
         case yammr_session:current(Req0) of
-            {ok, User} -> handle(Page, cowboy_req:method(Req0), User, Req0);
-            none -> signed_out(Req0)
+            {ok, #{email := Email} = User} ->
+                % The allowlist can change while an 8-hour session lives;
+                % a session whose owner fell off the list is dropped here,
+                % on the next request (invariant 2's browser-side twin).
+                case yammr_allowlist:allows(Email) of
+                    true ->
+                        handle(Page, cowboy_req:method(Req0), User, Req0);
+                    false ->
+                        logger:notice("Session dropped for ~s (not on the allowlist)", [Email]),
+                        signed_out(yammr_session:clear(Req0), <<"/?denied=1">>, <<"/?denied=1">>)
+                end;
+            none ->
+                signed_out(Req0)
         end,
     {ok, Req, Page}.
 
@@ -47,6 +58,7 @@ login(Req) ->
                 login_dtl,
                 #{
                     error => maps:is_key(<<"error">>, Qs),
+                    denied => maps:is_key(<<"denied">>, Qs),
                     expired => maps:is_key(<<"expired">>, Qs),
                     version => version()
                 },
@@ -54,23 +66,30 @@ login(Req) ->
             )
     end.
 
-%% No session. A full-page request goes to the login page; an htmx request
-%% gets HX-Redirect so the whole tab navigates instead of swapping a fragment.
+%% No (acceptable) session. A full-page request redirects to the login
+%% page; an htmx request gets HX-Redirect so the whole tab navigates
+%% instead of swapping a fragment. The two targets differ: plain sign-out
+%% and expiry land on the page bare (htmx: with the "expired" notice
+%% flag), while an allowlist drop lands both on its "not authorized"
+%% notice. The default keeps the historical behavior exactly.
 signed_out(Req) ->
+    signed_out(Req, <<"/?expired=1">>, <<"/">>).
+
+signed_out(Req, HtmxLocation, PageLocation) ->
     case cowboy_req:header(<<"hx-request">>, Req) of
-        <<"true">> -> cowboy_req:reply(401, #{<<"hx-redirect">> => <<"/?expired=1">>}, Req);
-        _ -> redirect(<<"/">>, Req)
+        <<"true">> -> cowboy_req:reply(401, #{<<"hx-redirect">> => HtmxLocation}, Req);
+        _ -> redirect(PageLocation, Req)
     end.
 
 handle(dashboard, <<"GET">>, User, Req) ->
     Vars = lists:foldl(fun maps:merge/2, page(dashboard, User), [
         token_vars(User),
         connect_vars(<<"curl">>, Req),
-        #{usage => usage(User)}
+        #{usage => usage()}
     ]),
     render(dashboard_dtl, Vars, Req);
 handle(system, <<"GET">>, User, Req) ->
-    Vars = (page(system, User))#{usage => usage(User), models => models()},
+    Vars = (page(system, User))#{usage => usage(), models => models()},
     render(system_dtl, Vars, Req);
 %% --- fragments -------------------------------------------------------------
 
@@ -135,8 +154,8 @@ harnesses() ->
 %% --- mock data -------------------------------------------------------------
 %% Replace these with calls into the relay once metering / model state exist.
 
-%% Single-stat usage figures for the signed-in user.
-usage(_User) ->
+%% Single-stat usage figures for the dashboard.
+usage() ->
     Models = models(),
     Ready = length([M || #{status := <<"ready">>} = M <- Models]),
     #{
